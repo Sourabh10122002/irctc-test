@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "IRCTC Auto Form Filler",
+  "version": "1.1",
+  "description": "Auto-fills the IRCTC train search form and clicks Login",
+  "permissions": ["scripting", "activeTab", "storage"],
+  "host_permissions": [
+    "https://www.irctc.co.in/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://www.irctc.co.in/nget/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "IRCTC Auto Filler"
+  }
+}

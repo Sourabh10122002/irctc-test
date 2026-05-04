@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; padding: 14px; width: 320px; background: #f5f5f5; }
+    h2 { font-size: 14px; color: #1a6496; margin-bottom: 12px; border-bottom: 2px solid #1a6496; padding-bottom: 6px; }
+
+    label { font-size: 11px; color: #555; display: block; margin-bottom: 2px; }
+    input, select { width: 100%; padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 12px; }
+
+    /* Station autocomplete wrapper */
+    .ac-wrap { position: relative; margin-bottom: 8px; }
+    .ac-wrap input { display: block; }
+    .suggest-panel {
+      display: none;
+      position: absolute;
+      top: 100%; left: 0; right: 0;
+      background: #fff;
+      border: 1px solid #1a6496;
+      border-top: none;
+      border-radius: 0 0 4px 4px;
+      max-height: 160px;
+      overflow-y: auto;
+      z-index: 999;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.12);
+    }
+    .suggest-item {
+      padding: 6px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      border-bottom: 1px solid #f0f0f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .suggest-item:hover { background: #e8f4fd; color: #1a6496; }
+    .suggest-item.selected { background: #ddeeff; font-weight: bold; }
+    .suggest-msg { padding: 6px 10px; font-size: 11px; color: #888; font-style: italic; }
+
+    .row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .row > div { flex: 1; }
+    .row select { margin-bottom: 0; }
+
+    .check-row { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+    .check-row input[type=checkbox] { width: auto; }
+    .check-row label { margin: 0; font-size: 12px; }
+
+    .btn { width: 100%; padding: 8px; border: none; border-radius: 4px; font-size: 13px; cursor: pointer; margin-top: 4px; }
+    .btn-primary { background: #1a6496; color: white; }
+    .btn-primary:hover { background: #135278; }
+    .btn-debug { background: #888; color: white; font-size: 11px; padding: 5px; margin-top: 6px; }
+    .btn-debug:hover { background: #555; }
+    .btn-pax { background: #137c3a; color: white; margin-top: 6px; }
+    .btn-pax:hover { background: #0f6b30; }
+
+    details { margin-top: 10px; background: #fff; border: 1px solid #ddd; border-radius: 4px; padding: 6px 8px; }
+    details summary { font-size: 12px; font-weight: bold; color: #1a6496; cursor: pointer; padding: 2px 0; outline: none; }
+    details[open] summary { margin-bottom: 8px; }
+
+    .pax-row { display: grid; grid-template-columns: 1.6fr 0.7fr 0.9fr 0.9fr auto; gap: 4px; margin-bottom: 6px; }
+    .pax-row input, .pax-row select { padding: 4px 6px; font-size: 11px; border: 1px solid #ccc; border-radius: 3px; }
+    .pax-remove { background: #c33; color: white; border: none; border-radius: 3px; padding: 0 6px; cursor: pointer; font-size: 14px; line-height: 1; }
+    .pax-remove:hover { background: #a02; }
+    .add-pax-btn { background: #1a6496; color: white; border: none; border-radius: 3px; padding: 4px 8px; cursor: pointer; font-size: 11px; margin-top: 2px; }
+    .add-pax-btn:hover { background: #135278; }
+
+    #log { margin-top: 10px; font-size: 11px; background: #fff; border: 1px solid #ddd; border-radius: 4px; padding: 8px; max-height: 120px; overflow-y: auto; display: none; }
+    #log p { margin-bottom: 2px; }
+
+    .date-row { margin-bottom: 8px; }
+    .date-row input { margin-bottom: 0; }
+  </style>
+</head>
+<body>
+  <h2>IRCTC Auto Form Filler</h2>
+
+  <label>From Station</label>
+  <div class="ac-wrap">
+    <input id="from" type="text" placeholder="Type 3+ chars to search…" autocomplete="off" />
+    <div id="from-panel" class="suggest-panel"></div>
+  </div>
+
+  <label>To Station</label>
+  <div class="ac-wrap">
+    <input id="to" type="text" placeholder="Type 3+ chars to search…" autocomplete="off" />
+    <div id="to-panel" class="suggest-panel"></div>
+  </div>
+
+  <div class="date-row">
+    <label>Journey Date (DD/MM/YYYY)</label>
+    <input id="date" type="text" placeholder="e.g. 05/05/2026" />
+  </div>
+
+  <div class="row">
+    <div>
+      <label>Journey Class</label>
+      <select id="journeyClass">
+        <option value="">All Classes</option>
+        <option value="SL">Sleeper (SL)</option>
+        <option value="3A">AC 3 Tier (3A)</option>
+        <option value="2A">AC 2 Tier (2A)</option>
+        <option value="1A">AC First Class (1A)</option>
+        <option value="CC">Chair Car (CC)</option>
+        <option value="2S">Second Sitting (2S)</option>
+        <option value="3E">AC 3 Economy (3E)</option>
+      </select>
+    </div>
+    <div>
+      <label>Quota</label>
+      <select id="quota">
+        <option value="General">General</option>
+        <option value="Tatkal">Tatkal</option>
+        <option value="Premium Tatkal">Premium Tatkal</option>
+        <option value="Ladies">Ladies</option>
+        <option value="Senior Citizen">Senior Citizen</option>
+      </select>
+    </div>
+  </div>
+
+  <label>Train Name / Number (optional, for auto-book)</label>
+  <input id="trainName" type="text" placeholder="e.g. VANDE BHARAT or 22435" autocomplete="off" style="margin-bottom: 8px;" />
+
+  <div class="check-row">
+    <input type="checkbox" id="autoSearch" checked />
+    <label for="autoSearch">Auto-click Search after filling</label>
+  </div>
+  <div class="check-row">
+    <input type="checkbox" id="autoBook" />
+    <label for="autoBook">Auto-click Book Now for matching train</label>
+  </div>
+
+  <button class="btn btn-primary" id="fillBtn">Fill &amp; Search</button>
+
+  <details>
+    <summary>Passenger Details (for /psgninput page)</summary>
+
+    <label>Mobile Number</label>
+    <input id="mobile" type="text" maxlength="10" placeholder="10-digit mobile" style="margin-bottom: 8px;" />
+
+    <label>Passengers</label>
+    <div id="passengers"></div>
+    <button class="add-pax-btn" id="addPaxBtn">+ Add Passenger</button>
+
+    <div style="margin-top: 10px;">
+      <div class="check-row">
+        <input type="checkbox" id="autoUpgrade" />
+        <label for="autoUpgrade">Consider for Auto Upgradation</label>
+      </div>
+      <div class="check-row">
+        <input type="checkbox" id="confirmBerth" />
+        <label for="confirmBerth">Book only if confirm berths allotted</label>
+      </div>
+      <div class="check-row">
+        <input type="checkbox" id="travelInsurance" />
+        <label for="travelInsurance">Opt for Travel Insurance</label>
+      </div>
+      <div class="check-row">
+        <input type="checkbox" id="autoContinue" />
+        <label for="autoContinue">Auto-click Continue after filling</label>
+      </div>
+    </div>
+
+    <label style="margin-top: 8px;">Payment Method</label>
+    <select id="paymentMethod" style="margin-bottom: 8px;">
+      <option value="BHIM">BHIM/UPI (₹20 fee)</option>
+      <option value="Credit">Cards / Net Banking / Wallet / EMI (₹30 fee)</option>
+      <option value="">— Don't auto-select —</option>
+    </select>
+
+    <button class="btn btn-pax" id="fillPaxBtn">Fill Passenger Form</button>
+  </details>
+
+  <details>
+    <summary>Captcha (after Continue)</summary>
+    <label>Captcha (read it from IRCTC page)</label>
+    <input id="captchaInput" type="text" placeholder="Type captcha here" autocomplete="off" style="margin-bottom: 4px; text-transform: uppercase;" />
+    <div class="check-row">
+      <input type="checkbox" id="autoSubmitCaptcha" checked />
+      <label for="autoSubmitCaptcha">Auto-click submit after filling</label>
+    </div>
+    <button class="btn btn-pax" id="fillCaptchaBtn">Fill Captcha</button>
+  </details>
+
+  <button class="btn btn-debug" id="debugBtn">Debug: Show Page Inputs</button>
+
+  <div id="log"></div>
+  <script src="popup.js"></script>
+</body>
+</html>
